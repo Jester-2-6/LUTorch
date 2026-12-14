@@ -33,7 +33,7 @@ python -m pip install -e . --no-deps
 
 `requirements.txt` pins `torch==2.15.0+cpu` from the PyTorch CPU wheel index. That pin is for CI and for machines that want the CPU wheel. It is not what `pip install .` selects: the package dependency is any `torch>=2.2`. On this Linux machine a clean `pip install .` resolved PyTorch to `2.15.0+cu132` (the default CUDA wheel). No GPU was visible (`torch.cuda.device_count()` was 0), and the import check ran on CPU. Install the CPU wheel yourself, then `pip install . --no-deps`, if you do not want the CUDA build.
 
-PyPI already has project `lutorch` version **0.1.0** (uploaded 2026-12-14, author Chinthana Wimalasuriya, homepage this repository). That wheel is about 9 KB and does not contain the lookup table. This branch is version **0.2.0** and has not been uploaded. Until 0.2.0 is published, `pip install lutorch` installs 0.1.0, not this code. Install from the checkout.
+PyPI already has project `lutorch` version **0.1.0** (author Chinthana Wimalasuriya, homepage this repository). That wheel is about 9 KB and does not contain the lookup table. It was uploaded by the `Release Python Wheel` workflow when pull request #5 merged to `main` (commit `6b4091d`, 2026-12-14 15:22 UTC). The run is [49320747323](https://github.com/chinthana-w/LUTorch/actions/runs/49320747323). Its `Publish to PyPI` step ran and logged `Uploading lutorch-0.1.0-py3-none-any.whl`; that step is skipped unless `PYPI_API_TOKEN` is set, so the secret was present. This branch is version **0.2.0** and was not uploaded. Until 0.2.0 is published, `pip install lutorch` installs 0.1.0, not this code. Install from the checkout. This pull request deletes that main-branch workflow, so a later push to `main` does not upload again.
 
 The import name stays `LUTorch`. The distribution name on PyPI is `lutorch` (PEP 503 normalizes the case).
 
@@ -170,7 +170,7 @@ The maintainer still has to do this once. Nobody else can finish it from the wor
 4. On GitHub, create an environment named `pypi` (Settings → Environments). The name has to match the workflow. Optional: require a reviewer so a tag does not publish by itself.
 5. Keep `version` in `pyproject.toml` identical to `__version__` in `src/LUTorch/_version.py`. Tag `v0.2.0` (or the version you actually set) and push the tag. The workflow uploads that version. Pushing the branch does not.
 
-The previous `release.yml` uploaded on every push to `main` when a `PYPI_API_TOKEN` secret was set. That workflow is removed. Do not add the token back for this workflow.
+The previous `release.yml` uploaded on every push to `main` when `PYPI_API_TOKEN` was set. Pull request #5 made that workflow start again: GitHub had been rejecting the file because `secrets` is not allowed in an `if` condition. The first successful run after that fix is the 0.1.0 upload linked above. This pull request removes `release.yml`. Do not add the token back for the new workflow.
 
 ## License
 
