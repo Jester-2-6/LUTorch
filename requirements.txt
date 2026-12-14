@@ -1,7 +1,10 @@
 # Development and CI dependencies.
-# The CPU index avoids the multi-gigabyte CUDA wheel on GitHub-hosted runners.
-# The local version (+cpu) is required so pip does not select the default CUDA build.
+# The CPU index avoids the large default PyTorch wheel on GitHub-hosted runners.
+# The local version (+cpu) keeps pip from selecting a CUDA build.
+# Install the package afterwards with `pip install -e . --no-deps` so pip does
+# not replace this CPU build. The package itself depends on torch>=2.2 and numpy>=1.26.
 --extra-index-url https://download.pytorch.org/whl/cpu
 torch==2.15.0+cpu
 numpy==2.2.3
 pytest==8.3.5
+ruff==0.17.7

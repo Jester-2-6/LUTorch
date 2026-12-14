@@ -1,0 +1,81 @@
+name: Publish to PyPI
+
+# Builds an sdist and a wheel when a version tag is pushed, then publishes
+# them with PyPI trusted publishing (OIDC). This workflow does not use a
+# PyPI API token. It does nothing until the tag is pushed and the trusted
+# publisher is configured; see README section "Publishing".
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build and check distributions
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build twine
+          python -m build
+          twine check dist/*
+          python - << 'PY'
+          import os
+          import zipfile
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          if not tag.startswith("v"):
+              raise SystemExit(f"tag {tag!r} does not start with v")
+          version = tag[1:]
+          version_file = Path("src/LUTorch/_version.py").read_text(encoding="utf-8")
+          pyproject = Path("pyproject.toml").read_text(encoding="utf-8")
+          if f'__version__ = "{version}"' not in version_file:
+              raise SystemExit(f"tag {tag} does not match src/LUTorch/_version.py")
+          if f'version = "{version}"' not in pyproject:
+              raise SystemExit(f"tag {tag} does not match pyproject.toml")
+          wheels = list(Path("dist").glob("*.whl"))
+          if len(wheels) != 1:
+              raise SystemExit(f"expected one wheel, found {wheels}")
+          with zipfile.ZipFile(wheels[0]) as wheel:
+              names = wheel.namelist()
+          if not any(name.endswith("mapped_lut.pkl") for name in names):
+              raise SystemExit("wheel is missing the bundled lookup table")
+          PY
+        env:
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
