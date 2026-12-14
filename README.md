@@ -24,14 +24,15 @@ Editable install:
 python -m pip install -e .
 ```
 
-To keep a CPU build of PyTorch that you already installed, install the package without letting pip replace it:
+To install a CPU build of PyTorch and then the package without letting pip replace it:
 
 ```bash
+python -m pip install "torch>=2.2" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 python -m pip install -e . --no-deps
 ```
 
-`requirements.txt` pins `torch==2.15.0+cpu` from the PyTorch CPU wheel index. That pin is for CI and for machines that want the CPU wheel. It is not what `pip install .` selects: the package dependency is any `torch>=2.2`. On this Linux machine a clean `pip install .` resolved PyTorch to `2.15.0+cu132` (the default CUDA wheel). No GPU was visible (`torch.cuda.device_count()` was 0), and the import check ran on CPU. Install the CPU wheel yourself, then `pip install . --no-deps`, if you do not want the CUDA build.
+`requirements.txt` lists numpy, pytest, and ruff. It does not pin torch. `torch==2.15.0+cpu` has no Python 3.10 wheel (the CPU index stops at `2.14.1+cpu` for that interpreter), which is why a pin failed the 3.10 CI job. CI installs `"torch>=2.2"` from `https://download.pytorch.org/whl/cpu` with `--index-url`, so each job gets the newest CPU build its Python can install. That is not what `pip install .` selects: the package dependency is any `torch>=2.2`. On this Linux machine a clean `pip install .` resolved PyTorch to `2.15.0+cu132` (the default CUDA wheel). No GPU was visible (`torch.cuda.device_count()` was 0), and the import check ran on CPU. Install a CPU wheel yourself, then `pip install . --no-deps`, if you do not want the CUDA build.
 
 PyPI already has project `lutorch` version **0.1.0** (author Chinthana Wimalasuriya, homepage this repository). That wheel is about 9 KB and does not contain the lookup table. It was uploaded by the `Release Python Wheel` workflow when pull request #5 merged to `main` (commit `6b4091d`, 2026-12-14 15:22 UTC). The run is [49320747323](https://github.com/chinthana-w/LUTorch/actions/runs/49320747323). Its `Publish to PyPI` step ran and logged `Uploading lutorch-0.1.0-py3-none-any.whl`; that step is skipped unless `PYPI_API_TOKEN` is set, so the secret was present. This branch is version **0.2.0** and was not uploaded. Until 0.2.0 is published, `pip install lutorch` installs 0.1.0, not this code. Install from the checkout. This pull request deletes that main-branch workflow, so a later push to `main` does not upload again.
 
@@ -150,13 +151,14 @@ Prediction agreement is the fraction of test images where `argmax` of the two lo
 ## Development
 
 ```bash
+python -m pip install "torch>=2.2" --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 python -m pip install -e . --no-deps
 ruff check src tests benchmarks examples
 pytest
 ```
 
-CI lints and runs pytest on Python 3.10 and 3.12 with the CPU wheel from `requirements.txt`.
+CI lints and runs pytest on Python 3.10 and 3.12. Each job installs the newest CPU torch wheel that interpreter can use.
 
 ## Publishing
 
