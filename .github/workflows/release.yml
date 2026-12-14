@@ -32,11 +32,25 @@ jobs:
       - name: Build the wheel
         run: python -m build --wheel
 
-      # Publishing stays off until the maintainer adds PYPI_API_TOKEN.
-      # Version bumps and tags are left to the maintainer: there is no
-      # bump2version config, and tagging from this workflow rewrote history.
+      # `secrets` is not a valid context in `if`, so testing it there
+      # makes GitHub reject the workflow file before any job starts.
+      # Record only whether PYPI_API_TOKEN is set, and skip the upload
+      # until the owner adds that repository secret. Version bumps and
+      # tags stay with the maintainer.
+      - name: Check PyPI token
+        id: pypi
+        env:
+          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -n "$PYPI_API_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "PYPI_API_TOKEN is not set; skipping PyPI upload."
+          fi
+
       - name: Publish to PyPI
-        if: ${{ secrets.PYPI_API_TOKEN != '' }}
+        if: ${{ steps.pypi.outputs.configured == 'true' }}
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
