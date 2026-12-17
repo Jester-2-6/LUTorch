@@ -92,7 +92,7 @@ Tests are parametrized over `cpu`, `cuda`, and `mps`. CUDA and MPS are skipped w
 
 CI (`.github/workflows/ci.yml`) is GitHub-hosted `ubuntu-latest`, Python 3.10 and 3.12, CPU PyTorch only. It has no CUDA GPU and no Apple Metal.
 
-The machine used to prepare this change also had no CUDA and no MPS. Every test that executed ran on CPU. The CUDA and MPS branches were not executed here.
+**Apple Metal was verified on a Mac** (macOS 27.2.1, arm64, torch 2.16.0, Python 3.12.16). `torch.backends.mps.is_available()` was true. pytest: **29 passed, 12 skipped** (the skips are CUDA, plus `MemReLU` gradcheck on MPS because MPS has no float64). Lookup buffers moved with `.to("mps")`. `MemLinear` and `MemConv2d` forward and backward completed on `mps:0`. Layer agreement numbers from `python benchmarks/agreement.py --device mps --skip-mnist` matched the CPU table below to the printed precision. The full MNIST protocol on MPS (`python benchmarks/agreement.py --device mps`) also completed: dense accuracy **0.9703**, lookup accuracy **0.9687**, prediction agreement **0.9851**, logit cosine **0.991724** (torch 2.16.0; not bit-identical to the CPU 2.15.0+cpu run below). CUDA was still unavailable on that Mac and was not executed. The earlier Linux packaging environment had no GPU; CUDA paths remain unexecuted.
 
 On a Mac or an NVIDIA machine:
 
@@ -146,7 +146,7 @@ Prediction agreement is the fraction of test images where `argmax` of the two lo
 - `MemConv2d` does not implement groups, dilation, or non-zero padding modes.
 - The SPICE listings used to build the table are not shipped. `load_lut` unpickles a file. Only unpickle tables you trust.
 - `examples/mnist_eval.py` cannot report an accuracy until you supply a checkpoint. Do not treat the benchmark numbers above as that missing run: the benchmark trains its own reference network for one epoch, with a different input scaling.
-- CUDA and MPS are implemented and covered by skipped tests. They were not executed in CI or on the machine that produced the numbers above.
+- CUDA paths are implemented and covered by skipped tests. They were not executed in CI or on the Mac used for the Metal check. MPS was executed on that Mac (see Devices).
 
 ## Development
 
