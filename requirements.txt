@@ -1,7 +1,8 @@
-# Development and CI dependencies.
-# The CPU index avoids the multi-gigabyte CUDA wheel on GitHub-hosted runners.
-# The local version (+cpu) is required so pip does not select the default CUDA build.
---extra-index-url https://download.pytorch.org/whl/cpu
-torch==2.15.0+cpu
+# Test and lint tools. Torch is not pinned here.
+# torch 2.15.0+cpu has no Python 3.10 wheel (the CPU index stops at
+# 2.14.1+cpu for that interpreter). CI installs the newest CPU build the
+# job's Python can use. See .github/workflows/ci.yml.
+# The package itself depends on torch>=2.2 and numpy>=1.26.
 numpy==2.2.3
 pytest==8.3.5
+ruff==0.17.7
